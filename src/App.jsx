@@ -540,34 +540,49 @@ function TranscriptPanel({ data }) {
 /* ─────────────────────────────────────────────
    LEFT PANEL — Upload & Controls
 ───────────────────────────────────────────── */
-function UploadPanel({ onResult }) {
-  const [apiUrl,    setApiUrl]    = useState("http://127.0.0.1:8000/transcribe");
-  const [fileMeta,  setFileMeta]  = useState(null);
-  const [isDragOver,setIsDragOver]= useState(false);
-  const [logs,      setLogs]      = useState([]);
-  const [progress,  setProgress]  = useState({ visible: false, label: "", pct: 0 });
-  const [loading,   setLoading]   = useState(false);
+  function UploadPanel({ onResult }) {
 
-  const fileInputRef = useRef(null);
-  const fileBufferRef = useRef(null);
-  const fakeTimerRef  = useRef(null);
+    const DEFAULT_API =
+      process.env.NODE_ENV === "production"
+        ? "https://audio-transcriber-backend-7ol9.onrender.com/transcribe"
+        : "http://127.0.0.1:8000/transcribe";
 
-  const addLog = useCallback((type, html) => {
-    setLogs((prev) => [...prev, { type, html }]);
-  }, []);
+    const [apiUrl,    setApiUrl]    = useState(DEFAULT_API);
+    // const [apiUrl, setApiUrl] = useState(`${import.meta.env.VITE_API_URL}/transcribe`);
+    const [fileMeta,  setFileMeta]  = useState(null);
+    const [isDragOver,setIsDragOver]= useState(false);
+    const [logs,      setLogs]      = useState([]);
+    const [progress,  setProgress]  = useState({ visible: false, label: "", pct: 0 });
+    const [loading,   setLoading]   = useState(false);
 
-  async function applyFile(file) {
-    try {
-      const buffer = await readFileToBuffer(file);
-      fileBufferRef.current = buffer;
-      setFileMeta({ name: file.name, size: file.size, type: file.type || "application/octet-stream" });
-      setLogs([]);
-      onResult(null);
-      setProgress({ visible: false, label: "", pct: 0 });
-    } catch (err) {
-      addLog("err", "Could not read file: " + err.message);
+    const fileInputRef = useRef(null);
+    const fileBufferRef = useRef(null);
+    const fakeTimerRef  = useRef(null);
+
+    const addLog = useCallback((type, html) => {
+      setLogs((prev) => [...prev, { type, html }]);
+    }, []);
+
+    async function applyFile(file) {
+      try {
+        const buffer = await readFileToBuffer(file);
+        fileBufferRef.current = buffer;
+
+        setFileMeta({
+          name: file.name,
+          size: file.size,
+          type: file.type || "application/octet-stream"
+        });
+
+        setLogs([]);
+        onResult(null);
+        setProgress({ visible: false, label: "", pct: 0 });
+
+      } catch (err) {
+        addLog("err", "Could not read file: " + err.message);
+      }
     }
-  }
+  
 
   function handleFileChange(e) {
     if (e.target.files?.[0]) applyFile(e.target.files[0]);
